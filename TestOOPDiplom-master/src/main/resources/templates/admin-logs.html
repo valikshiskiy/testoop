@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Журнал подій</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📜 Журнал системних подій</h1> <div style="display:flex; gap:10px;">
+        <a href="/admin" class="button-secondary" style="display: flex; align-items: center; gap: 8px;">
+            🏠 Головна панель
+        </a>
+        <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+    </div>
+    </div>
+    <div class="card">
+        <div th:each="entry : ${logs}" style="padding: 10px; border-bottom: 1px solid #eee; font-family: monospace;">
+            <span th:text="${entry}"></span>
+        </div>
+        <p th:if="${logs.isEmpty()}" style="text-align:center; color:#666;">Подій ще не зафіксовано.</p>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Керування контентом</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>⚙️ Керування контентом</h1>
+        <div class="nav-buttons">
+            <a href="/admin" class="button-secondary" style="background-color: #e5e7eb; color: black;"> 🏠 Головна панель </a>
+            <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+        </div>
+    </div>
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin: 0;">📦 Список усіх тестів</h2>
+            <div style="display: flex; gap: 10px;">
+                <a th:href="@{/admin/content(showArchived=${!showArchived})}" class="button-secondary">
+                    <span th:text="${showArchived} ? '📂 Сховати архів' : '📁 Показати архів'"></span>
+                </a>
+                <a href="/teacher/test/new" class="button-secondary">➕ Створити тест</a>
+            </div>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>Назва тесту</th>
+                <th>Категорія</th>
+                <th>Статус</th>
+                <th style="text-align: center;">Дії</th>
+            </tr>
+            </thead>
+            <tbody style="text-align: center;" >
+            <tr th:each="t : ${tests}" th:style="${t.archived} ? 'opacity: 0.6; background: #f9f9f9;' : ''">
+                <td>
+                    <strong th:text="${t.title}"></strong>
+                </td>
+                <td th:text="${t.category}"></td>
+                <td>
+                    <span th:if="${t.archived}" style="color: #e74c3c; font-weight: bold;">Архів</span>
+                    <span th:if="${!t.archived && t.hidden}" style="color: #7f8c8d;">Прихований</span>
+                    <span th:if="${!t.archived && !t.hidden}" style="color: #27ae60;">Активний</span>
+                </td>
+                <td>
+                    <div style="display: flex; justify-content: center; gap: 8px;">
+                        <form th:if="${!t.archived}" th:action="@{/teacher/test/toggle-visibility/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" th:text="${t.hidden ? '👁️' : '🚫'}" title="Видимість"></button>
+                        </form>
+                        <form th:if="${!t.archived}" th:action="@{/teacher/test/archive/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" title="В архів">📦</button>
+                        </form>
+                        <form th:if="${t.archived}" th:action="@{/teacher/test/unarchive/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" title="Відновити">🔄</button>
+                        </form>
+                        <a th:if="${!t.archived}" th:href="@{/teacher/test/edit/{id}(id=${t.id})}" class="button-secondary">📝</a>
+                        <a th:href="@{/teacher/test/delete/{id}(id=${t.id})}" class="button-secondary"
+                           style="color: #e74c3c; border-color: #e74c3c;" onclick="return confirm('Видалити тест?')">🗑️</a>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(tests)}">
+                <td colspan="4" style="text-align: center; padding: 20px; color: #7f8c8d;">Тестів не знайдено</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

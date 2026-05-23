@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Статистика студента</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📊 Результати: <span th:text="${targetUser?.username}">Студент</span></h1>
+
+        <a th:if="${session.admin != null}" href="/admin/users" class="button-secondary">⬅️ До списку користувачів</a>
+        <a th:if="${session.admin == null}" href="/teacher/students" class="button-secondary">⬅️ До списку студентів</a>
+    </div>
+
+    <div class="card" style="display: flex; justify-content: space-around; text-align: center; margin-bottom: 20px;">
+        <div>
+            <h3 style="margin-bottom: 5px;">Середній бал</h3>
+            <p style="font-size: 1.5em; font-weight: bold; color: #3498db;"
+               th:text="${averageScore != null ? averageScore + '%' : '—'}"></p>
+        </div>
+        <div>
+            <h3 style="margin-bottom: 5px;">Тестів складено</h3>
+            <p style="font-size: 1.5em; font-weight: bold; color: #2ecc71;"
+               th:text="${results != null ? #lists.size(results) : 0}"></p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Історія успішності</h2>
+
+        <table th:if="${results != null and !#lists.isEmpty(results)}">
+            <thead>
+            <tr>
+                <th>Назва тесту</th>
+                <th>Результат</th>
+                <th>Дата</th>
+                <th>Дії</th>
+            </tr>
+            </thead>
+            <tbody style="text-align: center;">
+            <tr th:each="r : ${results}">
+                <td th:text="${r.testTitle}"></td>
+                <td>
+                    <span th:text="${r.score} + ' / ' + ${r.totalQuestions}"></span>
+                </td>
+                <td th:text="${r.dateTime != null ? #temporals.format(r.dateTime, 'dd.MM.yyyy HH:mm') : '—'}"></td>
+                <td style="display: flex; justify-content: center; gap: 8px; align-items: center;">
+                    <a th:href="@{/teacher/result/{id}(id=${r.id})}" class="button-secondary">Переглянути</a>
+
+                    <form th:if="${session.admin != null}"
+                          th:action="@{/admin/users/{username}/delete-result/{resultId}(username=${targetUser.username}, resultId=${r.id})}"
+                          method="post" style="margin: 0; display: inline-flex;">
+                        <button type="submit" onclick="return confirm('Видалити цей результат?');" style="background: none; border: none; font-size: 16px; cursor: pointer; padding: 5px;">❌</button>
+                    </form>
+
+                    <form th:if="${session.admin == null and session.teacher != null}"
+                          th:action="@{/teacher/user-stats/{username}/delete-result/{resultId}(username=${targetUser.username}, resultId=${r.id})}"
+                          method="post" style="margin: 0; display: inline-flex;">
+                        <button type="submit" onclick="return confirm('Видалити цей результат?');" style="background: none; border: none; font-size: 16px; cursor: pointer; padding: 5px;">❌</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div th:if="${results == null or #lists.isEmpty(results)}" style="text-align: center; padding: 20px; color: #666;">
+            <p>Студент ще не проходив жодного тесту.</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

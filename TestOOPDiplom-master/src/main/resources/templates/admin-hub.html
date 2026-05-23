@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель адміністратора</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🛡️ Панель адміністратора</h1>
+        <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+    </div>
+    <div class="card-list" style="margin-top: 40px;">
+        <a href="/admin/users" class="card" style="text-decoration: none; text-align: center;">
+            <span style="font-size: 3em;">👥</span>
+            <h2>Користувачі</h2>
+            <p>Керування акаунтами та паролями</p>
+        </a>
+        <a href="/admin/content" class="card" style="text-decoration: none; text-align: center;">
+            <span style="font-size: 3em;">📦</span>
+            <h2>Контент</h2>
+            <p>Керування тестами та категоріями</p>
+        </a>
+        <a href="/admin/stats" class="card" style="text-decoration: none; text-align: center;">
+            <span style="font-size: 3em;">📊</span>
+            <h2>Статистика</h2>
+            <p>Аналітика успішності системи</p>
+        </a>
+        <a href="/admin/logs" class="card" style="text-decoration: none; text-align: center;">
+            <span style="font-size: 3em;">📜</span>
+            <h2>Журнал</h2>
+            <p>Перегляд системних логів</p>
+        </a>
+        <a href="/teacher" class="card" style="text-decoration: none; text-align: center;">
+            <span style="font-size: 3em;">👨‍🏫</span>
+            <h2>Панель викладача</h2>
+            <p>Керування тестами та результатами</p>
+        </a>
+            <a href="/student" class="card" style="text-decoration: none; text-align: center;">
+                <span style="font-size: 3em;">🎓</span>
+                <h2>Кабінет студента</h2>
+                <p>Перегляд тестів очима учня</p>
+            </a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

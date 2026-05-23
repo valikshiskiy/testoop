@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Деталі проходження</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 py-10">
+<div class="max-w-4xl mx-auto px-4">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold">Деталі проходження тесту</h1>
+        <a th:href="${session.teacher != null ? '/teacher' : '/student'}" class="button-secondary" style="display: flex; align-items: center; gap: 8px;">
+        Назад
+        </a>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+        <h2 class="text-xl font-bold mb-4" th:text="${result.testTitle}">Назва тесту</h2>
+        <div class="grid grid-cols-2 gap-4 text-sm">
+            <p><strong>Студент:</strong> <span th:text="${result.studentName}"></span></p>
+            <p><strong>Результат:</strong> <span th:text="${result.score} + ' / ' + ${result.totalQuestions}"></span></p>
+            <p><strong>Час виконання:</strong> <span th:text="${result.timeSpentSeconds} + ' сек.'"></span></p>
+            <p><strong>Режим:</strong> <span th:text="${result.mode == 'exam' ? 'Екзамен' : 'Звичайний'}"></span></p>
+        </div>
+    </div>
+    <h3 class="text-lg font-bold mb-4">Аналіз відповідей</h3>
+    <div th:each="detail, stat : ${result.details}" class="bg-white p-4 rounded-lg shadow mb-4 border-l-8"
+         th:styleappend="${detail.isCorrect} ? 'border-color: #22c55e;' : 'border-color: #ef4444;'">
+        <p class="font-bold mb-2" th:text="${stat.index + 1} + '. ' + ${detail.questionText}"></p>
+        <p class="text-sm">Ваша відповідь:
+            <span th:text="${detail.studentAnswer}"
+                  th:class="${detail.isCorrect ? 'text-green-600 font-bold' : 'text-red-600 font-bold line-through'}"></span>
+        </p>
+        <p th:if="${!detail.isCorrect}" class="text-sm mt-1">
+            <strong class="text-green-600">Правильна відповідь:</strong>
+            <span class="text-green-600 font-bold" th:text="${detail.correctAnswer}"></span>
+        </p>
+        <p th:if="${detail.isCorrect}" class="text-green-600 text-sm font-bold mt-1">✅ Правильно</p>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель учня</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎓 Кабінет студента</h1>
+        <div style="display:flex; gap:10px; align-items: center;">
+            <span style="font-weight: bold; color: #4f46e5;">Привіт, <span th:text="${session.username}">Студент</span>!</span>
+            <a th:if="${session.admin != null}"
+               href="/admin"
+               class="button-secondary"
+               style="background-color: #e5e7eb; color: black; margin-right: 10px;">
+                🏠 Головна панель
+            </a>
+            <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">🚪Вихід</a>
+        </div>
+    </div>
+    <h2>Доступні тести</h2>
+    <div class="card-list">
+        <div class="card" th:each="test : ${tests}">
+            <h2 th:text="${test.title}">Назва тесту</h2>
+            <p th:text="${#lists.size(test.questions)} + ' питань'">Кількість питань</p>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a th:href="@{/student/test/{id}(id=${test.id}, mode='normal')}" class="button">
+                    Пройти (звичайний режим)
+                </a>
+                <a th:href="@{/student/test/{id}(id=${test.id}, mode='exam')}" class="button-secondary">
+                    Екзамен-режим
+                </a>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(tests)}">
+            <p>Наразі немає доступних тестів.</p>
+        </div>
+    </div>
+    <hr style="margin:40px 0;">
+    <h2>📈 Мої результати та статистика</h2>
+    <div class="card" style="margin-bottom: 20px; background: #f0fdf4; border: 1px solid #bbf7d0;">
+        <p><strong>Всього спроб:</strong> <span th:text="${#lists.size(myResults)}">0</span></p>
+        <p><strong>Найкращий результат:</strong> <span th:text="${maxScore} + ' балів'">0 балів</span></p>
+    </div>
+    <div class="card">
+        <table style="width:100%; border-collapse: collapse;" th:if="${!#lists.isEmpty(myResults)}">
+            <thead>
+            <tr>
+                <th style="text-align:left; padding:10px; border-bottom: 2px solid #eee;">Тест</th>
+                <th style="text-align:left; padding:10px; border-bottom: 2px solid #eee;">Результат</th>
+                <th style="text-align:left; padding:10px; border-bottom: 2px solid #eee;">Режим</th>
+                <th style="text-align:left; padding:10px; border-bottom: 2px solid #eee;">Час</th>
+                <th style="text-align:left; padding:10px; border-bottom: 2px solid #eee;">Дії</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${myResults}">
+                <td style="padding:10px; border-bottom: 1px solid #eee;" th:text="${r.testTitle}">Назва тесту</td>
+                <td style="padding:10px; border-bottom: 1px solid #eee;">
+                    <span th:text="${r.score} + ' / ' + ${r.totalQuestions}"
+                          th:style="${r.score == r.totalQuestions} ? 'color: green; font-weight: bold;' : ''"></span>
+                </td>
+                <td style="padding:10px; border-bottom: 1px solid #eee;">
+                    <span th:text="${r.mode == 'exam' ? 'Екзамен' : 'Звичайний'}"
+                          th:class="${r.mode == 'exam' ? 'exam-badge' : ''}"></span>
+                </td>
+                <td style="padding:10px; border-bottom: 1px solid #eee;" th:text="${r.timeSpentSeconds} + ' сек'">30 сек</td>
+                <td style="padding:10px; border-bottom: 1px solid #eee; display: flex; gap: 8px; align-items: center;">
+                    <a th:href="@{/student/result/{id}(id=${r.id})}" class="button-secondary" style="font-size: 13px; padding: 5px 10px;">Деталі 🔍</a>
+
+                    <form th:if="${session.admin != null}" th:action="@{/student/result/delete/{id}(id=${r.id})}" method="post" style="margin: 0; display: inline-flex;">
+                        <button type="submit"
+                                onclick="return confirm('Ви впевнені, що хочете видалити цей результат?');"
+                                style="background: none; border: none; font-size: 16px; cursor: pointer; padding: 0 5px;"
+                                title="Видалити результат">
+                            ❌
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div th:if="${#lists.isEmpty(myResults)}" style="text-align: center; padding: 20px; color: #666;">
+            <p>Ви ще не проходили жодного тесту. Ваші результати з'являться тут.</p>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

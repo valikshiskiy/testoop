@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Чат</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <style>
+        /* Кнопка-хмаринка в куті */
+        .chat-bubble {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            background: #4f46e5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transition: transform 0.2s;
+        }
+        .chat-bubble:hover { transform: scale(1.1); }
+        .chat-window {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+
+        .chat-header {
+            background: #4f46e5;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f9fafb;
+        }
+
+        .chat-footer {
+            padding: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .message-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .admin-badge { background: #fee2e2; color: #dc2626; font-size: 0.7em; padding: 2px 5px; border-radius: 4px; }
+        .teacher-badge { background: #e0e7ff; color: #4338ca; font-size: 0.7em; padding: 2px 5px; border-radius: 4px; }
+
+        #chatInput { width: 100%; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+<div class="chat-bubble" onclick="toggleChat()">💬</div>
+<div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+        <span>Чат підтримки</span>
+        <button onclick="toggleChat()" style="background:none; border:none; color:white; cursor:pointer; font-size:20px;">×</button>
+    </div>
+    <div class="chat-messages" id="messageArea">
+        <div th:each="msg : ${messages}" class="message-item">
+            <strong th:text="${msg.sender}"></strong>
+            <span th:if="${msg.role == 'ADMIN'}" class="admin-badge">🛡️ АДМІН</span>
+            <span th:if="${msg.role == 'TEACHER'}" class="teacher-badge">👨‍🏫 ВЧИТЕЛЬ</span>
+            <small th:text="${msg.timestamp}" style="color:#999; font-size: 0.7em;"></small>
+            <a th:if="${session.admin != null || session.teacher != null}"
+               th:href="@{/chat/delete/{id}(id=${msg.id})}"
+               style="color:red; text-decoration:none; position:absolute; right:10px; top:10px;">×</a>
+            <p th:text="${msg.content}" style="margin: 5px 0 0 0; font-size: 0.9em;"></p>
+        </div>
+    </div>
+    <div class="chat-footer">
+        <form th:action="@{/chat/send}" method="post">
+            <input type="text" name="content" id="chatInput" placeholder="Ваше повідомлення..." required autocomplete="off">
+            <div style="margin-bottom: 5px;">
+                <span onclick="addEmoji('😊')" style="cursor:pointer">😊</span>
+                <span onclick="addEmoji('👍')" style="cursor:pointer">👍</span>
+                <span onclick="addEmoji('❓')" style="cursor:pointer">❓</span>
+                <span onclick="addEmoji('🎓')" style="cursor:pointer">🎓</span>
+            </div>
+            <button type="submit" class="button" style="width:100%; padding: 8px;">Надіслати</button>
+        </form>
+    </div>
+</div>
+<script>
+    function toggleChat() {
+        const chat = document.getElementById('chatWindow');
+        if (chat.style.display === 'none' || chat.style.display === '') {
+            chat.style.display = 'flex';
+            // Прокрутка вниз при відкритті
+            const area = document.getElementById('messageArea');
+            area.scrollTop = area.scrollHeight;
+        } else {
+            chat.style.display = 'none';
+        }
+    }
+    function addEmoji(emoji) {
+        document.getElementById('chatInput').value += emoji;
+    }
+</script>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Система тестування ООП</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container welcome">
+    <div th:if="${maintenanceMode}"
+         class="card"
+         style="background: #fffbeb; border: 2px solid #fbbf24; margin-bottom: 30px; animation: slideIn 0.5s ease-out;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <span style="font-size: 2em;">⚠️</span>
+            <div style="text-align: left;">
+                <h2 style="color: #92400e; margin: 0;">Технічні роботи</h2>
+                <p style="color: #b45309; margin: 5px 0 0 0;">
+                    Зараз проводяться планові оновлення системи. Доступ до тестів для студентів тимчасово обмежений.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="card" style="padding: 50px;">
+        <h1>🚀 Система тестування Java OOP</h1>
+        <p style="font-size: 1.2em; color: #666;">Ласкаво просимо! Перевірте свої знання або керуйте навчальним процесом.</p>
+        <div class="role-selection" style="margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 15px;">
+            <a href="/login" class="button" style="padding: 20px 40px; font-size: 1.2em; width: 100%; max-width: 300px;">Увійти в кабінет</a>
+            <span style="color: #6b7280; font-size: 0.9em;">* Логін та пароль надає викладач або адміністратор</span>
+        </div>
+        <div style="margin-top: 50px; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
+            <div class="card" style="flex: 1; max-width: 300px;">
+                <h3>📖 Тести</h3>
+                <p>Багато тем з об'єктно-орієнтованого програмування.</p>
+            </div>
+
+            <div class="card" style="flex: 1; max-width: 300px;">
+                <h3>📊 Аналітика</h3>
+                <p>Вчителі можуть бачити детальний прогрес кожного.</p>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

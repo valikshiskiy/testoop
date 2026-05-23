@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${test.title}">Проходження тесту</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 th:text="${test.title}">Назва тесту</h1>
+        <a href="/student" class="button-secondary">До списку тестів</a>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+        <p><strong>Студент:</strong> <span th:text="${username}">student</span></p>
+        <p><strong>Режим:</strong>
+            <span th:text="${mode == 'exam' ? 'Екзамен' : 'Звичайний'}">Звичайний</span>
+        </p>
+        <p><strong>⏱ Таймер:</strong> <span id="timer">10</span> сек на питання</p>
+        <p><strong>📊 Прогрес:</strong> <span id="progressText">1</span>/<span th:text="${sessionQuestions.size()}">5</span></p>
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <p th:if="${mode == 'exam'}" style="color:crimson;">
+            ⚠ Екзамен-режим: без повернення назад, час обмежений.
+        </p>
+    </div>
+    <form id="testForm" th:action="@{/student/submit/{id}(id=${test.id})}" method="post">
+        <input type="hidden" name="mode" th:value="${mode}">
+        <div th:each="question, stat : ${sessionQuestions}" class="card question-card question-block"
+             th:attr="data-index=${stat.index}"
+             th:style="${stat.index == 0} ? 'display:block;' : 'display:none;'">
+            <h3 th:text="${(stat.index + 1)} + '. ' + ${question.text}">Текст питання</h3>
+            <div th:each="option, optStat : ${question.options}" class="option">
+                <input type="radio"
+                       th:name="'q' + ${stat.index}"
+                       th:id="'q' + ${stat.index} + 'o' + ${optStat.index}"
+                       th:value="${optStat.index}" />
+                <label th:for="'q' + ${stat.index} + 'o' + ${optStat.index}" th:text="${option}">
+                    Варіант відповіді
+                </label>
+            </div>
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button type="button" class="button-secondary prevBtn" th:if="${stat.index > 0}">Назад</button>
+                <button type="button" class="button nextBtn"
+                        th:text="${stat.index == sessionQuestions.size() - 1 ? 'Завершити' : 'Далі'}">
+                    Далі
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+<script th:inline="javascript">
+    const mode = /*[[${mode}]]*/ 'normal';
+    const totalQuestions = /*[[${sessionQuestions.size()}]]*/ 1;
+    const questionBlocks = document.querySelectorAll('.question-block');
+    const timerEl = document.getElementById('timer');
+    const form = document.getElementById('testForm');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    let current = 0;
+    let timeLeft = 20;
+    let timer;
+
+    function updateProgress() {
+        const percent = ((current + 1) / totalQuestions) * 100;
+        progressBar.style.width = percent + '%';
+        progressText.textContent = current + 1;
+    }
+
+    function showQuestion(index) {
+        questionBlocks.forEach((q, i) => {
+            q.style.display = i === index ? 'block' : 'none';
+        });
+        updateProgress();
+        resetTimer();
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        timeLeft = 20;
+        timerEl.textContent = timeLeft;
+
+        timer = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft;
+
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                goNextAutomatically();
+            }
+        }, 1000);
+    }
+
+    // НОВА ФУНКЦІЯ: Перевірка, чи обрано відповідь
+    function validateCurrentQuestion() {
+        const currentBlock = questionBlocks[current];
+        const isChecked = currentBlock.querySelector('input[type="radio"]:checked');
+
+        if (!isChecked) {
+            alert('Будь ласка, оберіть варіант відповіді перед тим, як продовжити!');
+            return false;
+        }
+        return true;
+    }
+
+    function goNextAutomatically() {
+        // Якщо час вийшов, але відповідь не обрана - зупиняємо тест і чекаємо вибору
+        if (!validateCurrentQuestion()) {
+            timerEl.textContent = "0 (Оберіть відповідь!)";
+            return;
+        }
+
+        if (current < questionBlocks.length - 1) {
+            current++;
+            showQuestion(current);
+        } else {
+            form.submit();
+        }
+    }
+
+    document.querySelectorAll('.nextBtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            // Перевіряємо перед переходом
+            if (!validateCurrentQuestion()) {
+                return; // Зупиняємо дію, якщо нічого не обрано
+            }
+
+            if (current < questionBlocks.length - 1) {
+                current++;
+                showQuestion(current);
+            } else {
+                form.submit();
+            }
+        });
+    });
+
+    document.querySelectorAll('.prevBtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (mode === 'exam') {
+                alert('У екзамен-режимі не можна повертатися назад!');
+                return;
+            }
+
+            if (current > 0) {
+                current--;
+                showQuestion(current);
+            }
+        });
+    });
+
+    document.addEventListener('copy', function(e) {
+        e.preventDefault();
+        alert('Копіювання під час тесту заборонено!');
+    });
+
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+    });
+
+    window.onbeforeunload = function () {
+        return "Ви впевнені, що хочете покинути тест?";
+    };
+
+    showQuestion(0);
+</script>
+</body>
+</html>

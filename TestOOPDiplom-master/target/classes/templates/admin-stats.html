@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель адміністратора | Статистика</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .mini-card {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .mini-card h3 { font-size: 0.9em; color: #6b7280; margin-bottom: 10px; }
+        .mini-card .value { font-size: 2em; font-weight: bold; color: #4f46e5; }
+        .action-bar {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📊Статистика та інше</h1> <div style="display:flex; gap:10px;">
+        <a href="/admin" class="button-secondary" style="display: flex; align-items: center; gap: 8px;">
+            🏠 Головна панель
+        </a>
+        <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+
+    </div>
+</div>
+    <div class="stats-grid">
+        <div class="mini-card">
+            <h3>Всього спроб</h3>
+            <div class="value" th:text="${totalAttempts}">0</div>
+        </div>
+        <div class="mini-card">
+            <h3>Середній бал системи</h3>
+            <div class="value"><span th:text="${averageScore}">0.0</span>%</div>
+        </div>
+        <div class="mini-card">
+            <h3>Активних тестів</h3>
+            <div class="value" th:text="${testsCount}">0</div>
+        </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+        <div class="card" style="border-top: 4px solid #D3D3D3;">
+            <h3>📈 Середня успішність за тестами</h3>
+            <p style="font-size: 0.85em; color: #6b7280; margin-bottom: 15px;">
+                Показує середній відсоток правильних відповідей. Чим нижча смужка (червона), тим складніше студентам дається цей матеріал.
+            </p>
+
+            <div th:if="${difficultyRating != null && !difficultyRating.isEmpty()}">
+                <div th:each="entry : ${difficultyRating}" style="margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9em; margin-bottom: 5px;">
+                        <span style="font-weight: 500;" th:text="${entry.key}">Назва тесту</span>
+                        <span th:text="${#numbers.formatDecimal(entry.value, 1, 1)} + '% правильних'">0%</span>
+                    </div>
+
+                    <div class="progress-container" style="height: 12px; background-color: #f3f4f6; border-radius: 6px;">
+                        <div class="progress-bar"
+                             th:style="'width:' + ${entry.value} + '%; height: 100%; border-radius: 6px; background: ' +
+                               (${entry.value} < 50.0 ? '#ef4444' : (${entry.value} < 75.0 ? '#f59e0b' : '#22c55e')) + ';'">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${difficultyRating == null || difficultyRating.isEmpty()}">
+                <p style="color: #6b7280; font-size: 0.9em; text-align: center; padding: 10px;">
+                    Статистика складності поки що відсутня.
+                </p>
+            </div>
+        </div>
+        <div class="card" style="border-top: 4px solid #008000;">
+            <h3>✅ Успішність спроб</h3>
+            <div style="margin-top: 20px;">
+                <p>Успішно (≥60%): <strong style="color: #22c55e;" th:text="${successStats['Успішно']}">0</strong></p>
+                <p>Неуспішно: <strong style="color: #ef4444;" th:text="${successStats['Нездано']}">0</strong></p>
+                <div class="progress-container" style="height: 25px; display: flex; margin-top: 15px;">
+                    <div th:if="${totalAttempts > 0}"
+                         th:style="'width:' + (${successStats['Успішно']} * 100 / ${totalAttempts}) + '%; background: #22c55e;'"></div>
+                    <div th:if="${totalAttempts > 0}"
+                         th:style="'width:' + (${successStats['Нездано']} * 100 / ${totalAttempts}) + '%; background: #ef4444;'"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+        <div class="card" style="border-top: 4px solid #4f46e5;">
+            <h3>⚙️ Системні налаштування</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 15px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Режим технічних робіт</span>
+                    <a th:href="@{/admin/settings/maintenance}" class="button"
+                       th:style="${T(com.example.oopp.model.SystemSettings).maintenanceMode} ? 'background: #ef4444' : 'background: #22c55e'">
+                        <span th:text="${T(com.example.oopp.model.SystemSettings).maintenanceMode} ? 'Вимкнути' : 'Активувати'"></span>
+                    </a>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Доступ до чату</span>
+                    <a th:href="@{/admin/settings/toggle-chat}" class="button"
+                       th:style="${T(com.example.oopp.model.SystemSettings).chatEnabled} ? 'background: #ef4444' : 'background: #22c55e'">
+                        <span th:text="${T(com.example.oopp.model.SystemSettings).chatEnabled} ? 'Вимкнути' : 'Активувати'"></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="border-top: 4px solid #ef4444;">
+            <h3>🛡️ Керування безпекою</h3>
+            <div style="display: flex; flex-direction: column; gap: 10px;align-items: center;">
+                <a th:href="@{/admin/chat/clear}" class="button"  style="width:120px; background: #ef4444; text-align: center; "
+                   onclick="return confirm('Видалити історію чату?')">🗑️ Очистити чат</a>
+                <a href="/admin/sessions/terminate-all" class="button" style="width:200px; background: #ef4444; text-align: center;"
+                   onclick="return confirm('Вийти з усіх акаунтів?')">🛑 Завершити всі сесії</a>
+
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

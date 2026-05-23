@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Вхід</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container welcome">
+    <h1>Вхід у систему</h1>
+    <div class="card" style="max-width:500px; margin:0 auto;">
+        <form th:action="@{/login}" method="post">
+            <label><strong>Логін:</strong></label>
+            <input type="text" name="username" required style="width:100%; padding:10px; margin:10px 0 20px;">
+            <label><strong>Пароль:</strong></label>
+            <div style="position: relative; width: 100%; margin: 10px 0 20px;">
+                <input type="password" id="loginPassword" name="password" required style="width:100%; padding:10px; padding-right: 40px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc;">
+                <span onclick="togglePassword('loginPassword', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; user-select: none; font-size: 18px;">👁️</span>
+            </div>
+            <button type="submit" class="button" style="width:100%;">Увійти</button>
+        </form>
+        <p th:if="${error}" style="color:red; margin-top:15px;" th:text="${error}"></p>
+        <p th:if="${success}" style="color:green; margin-top:15px;" th:text="${success}"></p>
+        <hr style="margin:20px 0;">
+        <p style="color: #4b5563;">Немає акаунта? <strong>Зверніться до адміністратора</strong></p>
+        <div style="margin: 10px 0;">
+            <input type="checkbox" name="remember" id="remember">
+            <label for="remember">Запам'ятати мене</label>
+        </div>
+        <div th:if="${param.error != null and param.error[0] == 'maintenance' and isMaintenance}"
+             style="background-color: #fff3cd; color: #856404; padding: 10px; border-radius: 5px;">
+            <i class="fas fa-tools"></i>
+            <strong>Увага!</strong> На сайті проводяться техроботи.
+        </div>
+        <p style="margin-top:20px; font-size: 0.9em; color: #6b7280;"><strong>Підказка для перевірки:</strong> admin/admin123</p>
+    </div>
+</div>
+<script>
+    function togglePassword(inputId, icon) {
+        const input = document.getElementById(inputId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.textContent = "🙈";
+        } else {
+            input.type = "password";
+            icon.textContent = "👁️";
+        }
+    }
+</script>
+</body>
+</html>

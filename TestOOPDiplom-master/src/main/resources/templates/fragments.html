@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="chat" th:if="${T(com.example.oopp.model.SystemSettings).chatEnabled || session.admin != null}">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <div th:fragment="chat">
+        <style>
+            /* Хмаринка-кнопка */
+            .chat-bubble {
+                position: fixed;
+                bottom: 25px;
+                right: 25px;
+                width: 60px;
+                height: 60px;
+                background: linear-gradient(135deg, #4f46e5, #6366f1);
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 28px;
+                color: white;
+                cursor: pointer;
+                z-index: 9999;
+                box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .chat-bubble:hover { transform: scale(1.1) rotate(5deg); }
+
+            @keyframes pulse-red {
+                0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); transform: scale(1); }
+                70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); transform: scale(1.05); }
+                100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
+            }
+
+            .new-mention {
+                animation: pulse-red 2s infinite !important;
+                background: #ef4444 !important;
+            }
+
+            .chat-window {
+                position: fixed;
+                bottom: 100px;
+                right: 25px;
+                width: 350px;
+                height: 500px;
+                background: white;
+                border-radius: 20px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+                display: none;
+                flex-direction: column;
+                z-index: 9999;
+                border: 1px solid #f1f5f9;
+                overflow: hidden;
+                animation: slideIn 0.3s ease-out;
+            }
+
+            @keyframes slideIn {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            .chat-header {
+                background: #4f46e5;
+                color: white;
+                padding: 15px 20px;
+                font-weight: 600;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .chat-messages {
+                flex: 1;
+                padding: 15px;
+                overflow-y: auto;
+                background: #f8fafc;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .message-item {
+                max-width: 85%;
+                padding: 10px 14px;
+                border-radius: 15px;
+                font-size: 0.95em;
+                line-height: 1.4;
+                position: relative;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            }
+
+            .msg-other { align-self: flex-start; background: white; border-bottom-left-radius: 2px; border: 1px solid #e2e8f0; }
+            .msg-me { align-self: flex-end; background: #4f46e5; color: white; border-bottom-right-radius: 2px; }
+
+            .msg-info { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.75em; opacity: 0.8; }
+            .admin-badge { background: #ef4444; color: white; padding: 1px 5px; border-radius: 4px; font-weight: bold; }
+
+            .chat-footer { padding: 15px; background: white; border-top: 1px solid #f1f5f9; }
+            .input-group { display: flex; gap: 8px; align-items: center; }
+            #chatInput { flex: 1; padding: 10px 15px; border: 1px solid #e2e8f0; border-radius: 25px; outline: none; }
+
+            .send-btn {
+                background: #4f46e5; color: white; border: none; width: 38px; height: 38px;
+                border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            }
+
+            .mention { background: #fbbf24; color: #000; padding: 0 4px; border-radius: 4px; font-weight: bold; }
+            .tag-link { cursor: pointer; color: inherit; text-decoration: none; }
+
+            .test-mode-chat { filter: grayscale(100%); opacity: 0.4; cursor: not-allowed !important; }
+        </style>
+
+        <script th:inline="javascript">
+            const notificationSound = new Audio('https://raw.githubusercontent.com/rafael-pernil-guillen/custom-sounds-with-notifications/master/notification.mp3');
+            const myUsername = /*[[${session.username}]]*/ 'guest';
+            let lastMessageCount = -1;
+
+            function playNotification() {
+                notificationSound.play().catch(e => console.warn("Звук чекає на клік по сторінці"));
+
+                const bubble = document.querySelector('.chat-bubble');
+                if (bubble) {
+                    bubble.classList.add('new-mention');
+                    setTimeout(() => {
+                        if (document.getElementById('chatWindow').style.display !== 'flex') {
+                            bubble.classList.remove('new-mention');
+                        }
+                    }, 15000);
+                }
+            }
+
+            function formatMessage(text) {
+                return text.replace(/@(\w+)/g, '<span class="mention">@$1</span>');
+            }
+
+            function refreshChat() {
+                const win = document.getElementById('chatWindow');
+
+                fetch('/chat/updates')
+                    .then(res => res.text())
+                    .then(html => {
+                        const area = document.getElementById('msgArea');
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = html;
+
+                        const newMessages = tempDiv.querySelectorAll('.message-item');
+                        const currentCount = newMessages.length;
+
+                        // Логіка перевірки нових тегів
+                        if (lastMessageCount !== -1 && currentCount > lastMessageCount) {
+                            for (let i = lastMessageCount; i < currentCount; i++) {
+                                const msgText = newMessages[i].querySelector('.msg-text').innerText;
+                                const senderElement = newMessages[i].querySelector('b');
+                                const sender = senderElement ? senderElement.innerText : "";
+
+                                if (msgText.includes('@' + myUsername) && sender !== myUsername) {
+                                    playNotification();
+                                    break;
+                                }
+                            }
+                        }
+
+                        area.innerHTML = html;
+
+                        // Форматування тегів після оновлення HTML
+                        document.querySelectorAll('.msg-text').forEach(p => {
+                            if (!p.dataset.formatted) {
+                                p.innerHTML = formatMessage(p.innerText);
+                                p.dataset.formatted = "true";
+                            }
+                        });
+
+                        lastMessageCount = currentCount;
+                        if (win.style.display === 'flex') scrollChat();
+                    });
+            }
+
+            function tagUser(username) {
+                const input = document.getElementById('chatInput');
+                input.value = '@' + username + ' ' + input.value;
+                input.focus();
+            }
+
+            function toggleChat() {
+                const win = document.getElementById('chatWindow');
+                const bubble = document.querySelector('.chat-bubble');
+                const isOpening = win.style.display === 'none' || win.style.display === '';
+
+                win.style.display = isOpening ? 'flex' : 'none';
+                if (isOpening) {
+                    bubble.classList.remove('new-mention');
+                    scrollChat();
+                }
+            }
+
+            function scrollChat() {
+                const area = document.getElementById('msgArea');
+                area.scrollTop = area.scrollHeight;
+            }
+
+            function addEmoji(emoji) {
+                document.getElementById('chatInput').value += emoji;
+            }
+
+            function sendMessage(event) {
+                event.preventDefault();
+                const input = document.getElementById('chatInput');
+                const content = input.value;
+                if (!content.trim()) return;
+
+                const formData = new FormData();
+                formData.append('content', content);
+
+                fetch('/chat/send', { method: 'POST', body: formData })
+                    .then(() => {
+                        input.value = '';
+                        refreshChat();
+                    });
+            }
+            function deleteMsg(id) {
+    if (confirm("Видалити це повідомлення?")) {
+        fetch('/chat/delete/' + id)
+            .then(response => {
+                if (response.ok) {
+                    refreshChat();
+                }
+            })
+            .catch(error => console.error('Помилка видалення:', error));
+    }
+}
+            setInterval(refreshChat, 3000);
+        </script>
+        <div class="chat-bubble"
+             th:classappend="${test != null and sessionQuestions != null} ? 'test-mode-chat' : ''"
+             onclick="if(!this.classList.contains('test-mode-chat')) toggleChat()">💬</div>
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-header">
+                <span>Чат підтримки</span>
+                <span onclick="toggleChat()" style="cursor:pointer; font-size: 1.2em;">&times;</span>
+            </div>
+            <div class="chat-messages" id="msgArea">
+                <div th:fragment="messageList">
+                    <div th:each="msg : ${@chatService.messages}"
+                         class="message-item"
+                         th:classappend="${msg.sender == session.username} ? 'msg-me' : 'msg-other'">
+                        <div class="msg-info">
+                        <span th:data-username="${msg.sender}" onclick="tagUser(this.getAttribute('data-username'))" class="tag-link">
+                            <b th:text="${msg.sender}"></b>
+                        </span>
+                            <span th:if="${session.admin != null || session.teacher != null}">
+                            <a th:href="@{/teacher/user-stats/{username}(username=${msg.sender})}" style="font-size: 0.8em; margin-left: 5px; color: #4f46e5;">(інфо)</a>
+                        </span>
+                            <span th:if="${msg.role != 'STUDENT'}" class="admin-badge">Staff</span>
+                            <span th:text="${msg.timestamp}"></span>
+                        </div>
+                        <p class="msg-text" th:text="${msg.content}" style="margin:0;"></p>
+                        <span th:if="${session.admin != null || session.teacher != null}"
+                              th:onclick="'deleteMsg(' + ${msg.id} + ')'"
+                              style="font-size: 1.2em; color: #ef4444; cursor: pointer; position: absolute; top: 5px; right: 8px;">&times;</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-footer">
+                <div th:if="${test != null and sessionQuestions != null}" style="text-align: center; color: #64748b; font-size: 0.85em;">
+                    ⚠️ Чат вимкнено під час тесту
+                </div>
+                <form th:unless="${test != null and sessionQuestions != null}" id="chatForm" onsubmit="sendMessage(event)">
+                    <div class="emoji-bar" style="margin-bottom: 8px; font-size: 1.2em;">
+                        <span onclick="addEmoji('😊')" style="cursor:pointer">😊</span>
+                        <span onclick="addEmoji('👍')" style="cursor:pointer">👍</span>
+                        <span onclick="addEmoji('🎓')" style="cursor:pointer">🎓</span>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="chatInput" placeholder="Повідомлення..." required autocomplete="off">
+                        <button type="submit" class="send-btn">➤</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

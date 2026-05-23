@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Керування користувачами</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <style>
+        .password-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: monospace;
+            background: #f9fafb;
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            min-width: 120px;
+            width: 150px;
+
+            width: 150px;
+            justify-content: space-between;
+        }
+        .hidden-pass {
+            -webkit-text-security: disc;
+            color: #6b7280;
+        }
+        .visible-pass {
+            -webkit-text-security: none;
+            color: #111827;
+            font-weight: bold;
+        }
+        .eye-btn {
+            cursor: pointer;
+            user-select: none;
+            font-size: 1.1em;
+            transition: transform 0.1s;
+        }
+        .eye-btn:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>👤Керування користувачами</h1> <div style="display:flex; gap:10px;">
+        <a href="/admin" class="button-secondary" style="display: flex; align-items: center; gap: 8px;">
+            🏠 Головна панель
+        </a>
+        <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+
+    </div>
+    </div>
+    <div class="card" style="margin-bottom: 20px; border-left: 5px solid #4f46e5;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="font-size: 1.2em;">🔍</span>
+            <input type="text" id="userSearch"
+                   placeholder="Почніть вводити ім'я користувача для фільтрації..."
+                   onkeyup="filterUsers()"
+                   style="width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #d1d5db; font-size: 15px;">
+        </div>
+    </div>
+    <script>
+        function filterUsers() {
+            let input = document.getElementById('userSearch').value.toLowerCase();
+            let rows = document.querySelectorAll('table tbody tr');
+            rows.forEach(row => {
+                let username = row.cells[1].innerText.toLowerCase();
+                if (username.includes(input)) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+    </script>
+    <div class="card">
+        <h2>Створити нового користувача</h2>
+        <form th:action="@{/admin/create-user}" method="post" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" name="username" placeholder="Логін" required style="flex:1; min-width:150px;">
+            <div style="position: relative; flex:1; min-width:150px;">
+                <input type="password" id="adminPassword" name="password" placeholder="Пароль" required style="width:100%; padding:10px; padding-right: 35px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc;">
+                <span onclick="togglePasswordInput('adminPassword', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; user-select: none; font-size: 16px;">👁️</span>
+            </div>
+            <select name="role" required style="padding:12px; border-radius:12px; border:1px solid #d1d5db;">
+                <option value="STUDENT">Студент</option>
+                <option value="TEACHER">Викладач</option>
+                <option value="ADMIN">Адміністратор</option>
+            </select>
+            <button type="submit" class="button">Створити акаунт</button>
+        </form>
+    </div>
+    <div th:if="${param.error != null and param.error[0] == 'wrong_password'}"
+         style="background-color: #fee2e2; border-left: 5px solid #ef4444; color: #991b1b; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+        ⚠️ <strong>Помилка:</strong> Введено неправильний пароль! Видалення адміністратора скасовано.
+    </div>
+    <div class="card" style="margin-top: 20px;">
+        <h2>Список користувачів</h2>
+        <table>
+            <thead>
+            <tr>
+                <th style="text-align:left;">ID</th>
+                <th style="text-align:left;">Логін</th>
+                <th style="text-align:left;">Пароль</th>
+                <th style="text-align:left;">Роль</th>
+                <th style="text-align:left;">Статус</th>
+                <th style="text-align:left;">Дія</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}" th:if="${user != null}">
+                <td th:text="${user?.id}">1</td>
+                <td th:text="${user?.username}">ivan</td>
+                <td>
+                    <div class="password-cell">
+                        <span class="hidden-pass">********</span>
+                        <span style="font-size: 0.8em; color: #6b7280;">(зашифровано)</span>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${user?.role == 'STUDENT'}">🎓 Студент</span>
+                    <span th:if="${user?.role == 'TEACHER'}">👨‍🏫 Вчитель</span>
+                    <span th:if="${user?.role == 'ADMIN'}">🛡️ Адмін</span>
+                </td>
+                <td>
+                    <span th:if="${user?.blocked}" style="color: crimson; font-weight: bold;">Заблокований</span>
+                    <span th:if="${!user?.blocked}" style="color: green;">Активний</span>
+                </td>
+                <td>
+                    <div style="display:flex; gap:5px;">
+                        <a th:href="@{/admin/users/{username}(username=${user.username})}"
+                           class="button-secondary"
+                           style="padding: 6px 10px;"
+                           title="Переглянути профіль">
+                            👤 Профіль
+                        </a>
+                        <a th:if="${user?.role != 'ADMIN'}"
+                           th:href="@{'/admin/block-user/' + ${user?.id}}"
+                           class="button-secondary"
+                           th:text="${user?.blocked ? 'Розблокувати' : 'Блокувати'}"
+                           style="padding: 6px 10px;"></a>
+                        <a th:href="@{'/admin/reset-password/' + ${user?.id}}"
+                           class="button-secondary"
+                           title="Скинути пароль до 1234"
+                           onclick="return confirm('Скинути пароль цього користувача до 1234?')"
+                           style="padding: 6px 10px; background: #fef3c7; color: #92400e;">🔑</a>
+                        <a th:if="${user.role != 'ADMIN'}"
+                           th:href="@{'/admin/delete-user/' + ${user.id}}"
+                           class="button-secondary"
+                           onclick="return confirm('Ви впевнені, що хочете видалити цього користувача?');"
+                           style="color:crimson; padding: 6px 10px;">🗑️</a>
+                        
+                        <form th:if="${user.role == 'ADMIN'}"
+                              th:action="@{'/admin/delete-admin/' + ${user.id}}"
+                              method="post"
+                              style="margin: 0; display: inline-flex;"
+                              onsubmit="return confirmAdminDelete(this);">
+                            <input type="hidden" name="adminPassword" class="admin-password-input">
+
+                            <button type="submit" class="button-secondary"
+                                    style="color:crimson; padding: 5px 10px; background: none; border: 1px solid #e5e7eb; cursor: pointer; border-radius: 4px;"
+                                    title="Видалити адміністратора">
+                                🗑️
+                            </button>
+                        </form>
+                    </div>
+                    <span th:if="${user?.role == 'ADMIN'}" style="color: #6b7280; font-style: italic;">Системний аккаунт</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+    // Функція для перемикання видимості пароля в таблиці
+    function toggleCellPassword(btn) {
+        const passText = btn.previousElementSibling;
+        if (passText.classList.contains('hidden-pass')) {
+            passText.classList.remove('hidden-pass');
+            passText.classList.add('visible-pass');
+            btn.textContent = '🙈';
+        } else {
+            passText.classList.remove('visible-pass');
+            passText.classList.add('hidden-pass');
+            btn.textContent = '👁️';
+        }
+    }
+    // Функція для поля вводу (форма зверху)
+    function togglePasswordInput(inputId, icon) {
+        const input = document.getElementById(inputId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.textContent = "🙈";
+        } else {
+            input.type = "password";
+            icon.textContent = "👁️";
+        }
+    }// Функція для підтвердження видалення адміністратора
+    function confirmAdminDelete(form) {
+        let pwd = prompt("⚠️ УВАГА! Видалення адміністратора.\nДля підтвердження дії введіть ВАШ поточний пароль:");
+
+        // Якщо користувач натиснув "Скасувати" або залишив поле порожнім
+        if (pwd === null || pwd.trim() === "") {
+            return false;
+        }
+
+        // Записуємо введений пароль у приховане поле форми перед відправкою
+        form.querySelector('.admin-password-input').value = pwd;
+        return true;
+    }
+</script>
+</body>
+<div th:replace="~{fragments :: chat}"></div>
+</html>

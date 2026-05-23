@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель викладача</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>👨‍🏫 Панель викладача</h1>
+        <div class="nav-buttons">
+            <a th:if="${session.admin != null}" href="/admin" class="button-secondary" style="background-color: #2c3e50; color: white;">
+                🛡️ Адмін Панель
+            </a>
+            <a href="/teacher/students" class="button-secondary">👥 Студенти</a>
+            <a href="/teacher/test/new" class="button-secondary">➕ Новий тест</a>
+            <a href="/logout" class="button-secondary" style="background-color: #e74c3c; color: white;">Вихід</a>
+
+        </div>
+    </div>
+    <div class="card" style="border-top: 4px solid #8e44ad;">
+        <h2>✨ Генератор тестів</h2>
+        <form action="/teacher/test/generate-ai" method="get" style="display: flex; gap: 10px; margin-top: 15px;">
+            <input type="text" name="topic" placeholder="Введіть тему для тесту..." required
+                   style="flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+            <button type="submit" class="button-primary" style="background-color: #4f46e5;color: white;">Згенерувати</button>
+        </form>
+    </div>
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin: 0;">📦 Керування тестами</h2>
+            <a th:href="@{/teacher(showArchived=${!showArchived})}" class="button-secondary">
+                <span th:text="${showArchived} ? '📂 Сховати архів' : '📁 Показати архів'"></span>
+            </a>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th style="text-align: center;">Назва тесту</th>
+                <th style="text-align: center;">Статус</th>
+                <th style="text-align: center;">Дії</th>
+            </tr>
+            </thead>
+            <tbody style="text-align: center;">
+            <tr th:each="t : ${tests}" th:if="${t != null}" th:style="${t.archived} ? 'opacity: 0.6; background: #f9f9f9;' : ''">
+                <td>
+                    <strong th:text="${t.title}"></strong>
+                    <span th:if="${t.archived}" style="color: #e74c3c; font-weight: bold;"> (АРХІВ)</span>
+                </td>
+                <td>
+                    <span th:if="${t.archived}" style="color: #e74c3c;">Архів</span>
+                    <span th:if="${!t.archived && t.hidden}" style="color: #7f8c8d;">Прихований</span>
+                    <span th:if="${!t.archived && !t.hidden}" style="color: #27ae60;">Активний</span>
+                </td>
+                <td>
+                    <div style="display: flex; justify-content: center; gap: 10px;">
+                        <form th:if="${!t.archived}" th:action="@{/teacher/test/toggle-visibility/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" th:text="${t.hidden ? '👁️' : '🚫'}" title="Змінити видимість"></button>
+                        </form>
+
+                        <form th:if="${!t.archived}" th:action="@{/teacher/test/archive/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" title="В архів">📦</button>
+                        </form>
+                        <form th:if="${t.archived}" th:action="@{/teacher/test/unarchive/{id}(id=${t.id})}" method="post">
+                            <button type="submit" class="button-secondary" title="Відновити">🔄</button>
+                        </form>
+
+                        <a th:if="${!t.archived}" th:href="@{/teacher/test/edit/{id}(id=${t.id})}" title="Редагувати тест" class="button-secondary">📝</a>
+                        <a th:href="@{/teacher/test/delete/{id}(id=${t.id})}" class="button-secondary"
+                           style="color: #e74c3c; border-color: #e74c3c;" title="Видалити" onclick="return confirm('Видалити тест?')">🗑️</a>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

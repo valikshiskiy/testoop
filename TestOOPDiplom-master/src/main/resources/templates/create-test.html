@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Налаштування тесту</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 th:text="${test.id == null ? 'Новий тест' : 'Редагування тесту'}"></h1>
+        <a href="/teacher" class="button-secondary">Скасувати</a>
+    </div>
+    <form th:action="@{/teacher/test/save}" th:object="${test}" method="post">
+        <input type="hidden" th:field="*{id}" />
+        <div class="card">
+            <label><strong>Назва тесту (обов'язково):</strong></label>
+            <input type="text" th:field="*{title}" placeholder="Наприклад: Основи Java" required style="margin-top:10px; font-size: 16px;" />
+        </div>
+
+        <div id="questions-container">
+            <div th:each="question, stat : *{questions}" class="card question-block" style="margin-top:20px;">
+                <h3 style="color: #4f46e5;">Питання №<span class="question-number" th:text="${stat.index + 1}"></span></h3>
+                <label>Текст питання:</label>
+                <input type="text" th:field="*{questions[__${stat.index}__].text}" placeholder="Введіть запитання..." style="margin:10px 0;" required/>
+                <h4>Варіанти (оберіть правильну відповідь кружечком):</h4>
+                <div th:each="option, optStat : *{questions[__${stat.index}__].options}">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                        <input type="radio"
+                               th:field="*{questions[__${stat.index}__].correctAnswerIndex}"
+                               th:value="${optStat.index}"
+                               required />
+                        <input type="text"
+                               th:field="*{questions[__${stat.index}__].options[__${optStat.index}__]}"
+                               placeholder="Варіант відповіді"
+                               style="flex:1;" required/>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div style="margin-top:20px; text-align: center;">
+            <button type="button" class="button-secondary" onclick="addQuestion()" style="font-size: 1.1em; padding: 12px 24px;">➕ Додати питання</button>
+        </div>
+        <div style="margin-top:30px;">
+            <button type="submit" class="button" style="width:100%; font-size: 1.2em; padding: 15px;">💾 Зберегти тест</button>
+        </div>
+    </form>
+</div>
+<script>
+    function addQuestion() {
+        const container = document.getElementById('questions-container');
+        const questionBlocks = container.getElementsByClassName('question-block');
+        const index = questionBlocks.length;
+        const newBlock = document.createElement('div');
+        newBlock.className = 'card question-block';
+        newBlock.style.marginTop = '20px';
+
+        newBlock.innerHTML = `
+            <h3 style="color: #4f46e5;">Питання №<span class="question-number">${index + 1}</span></h3>
+
+            <label>Текст питання:</label>
+            <input type="text" name="questions[${index}].text" placeholder="Введіть запитання..." style="margin:10px 0; width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 15px; box-sizing: border-box;" required />
+
+            <h4>Варіанти (оберіть правильну відповідь кружечком):</h4>
+
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <input type="radio" name="questions[${index}].correctAnswerIndex" value="0" required />
+                <input type="text" name="questions[${index}].options[0]" placeholder="Варіант відповіді" style="flex:1; width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 15px; box-sizing: border-box;" required />
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <input type="radio" name="questions[${index}].correctAnswerIndex" value="1" required />
+                <input type="text" name="questions[${index}].options[1]" placeholder="Варіант відповіді" style="flex:1; width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 15px; box-sizing: border-box;" required />
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <input type="radio" name="questions[${index}].correctAnswerIndex" value="2" required />
+                <input type="text" name="questions[${index}].options[2]" placeholder="Варіант відповіді" style="flex:1; width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 15px; box-sizing: border-box;" required />
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <input type="radio" name="questions[${index}].correctAnswerIndex" value="3" required />
+                <input type="text" name="questions[${index}].options[3]" placeholder="Варіант відповіді" style="flex:1; width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 15px; box-sizing: border-box;" required />
+            </div>
+        `;
+        container.appendChild(newBlock);
+    }
+</script>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

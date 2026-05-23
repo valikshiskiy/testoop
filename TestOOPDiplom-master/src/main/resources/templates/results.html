@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Результат тесту</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container welcome">
+    <h1>Ваш результат</h1>
+    <div class="card">
+        <h2 th:text="'Тест: ' + ${result.testTitle}">Назва тесту</h2>
+        <p><strong>Студент:</strong> <span th:text="${result.studentName}">Іван</span></p>
+        <p class="result-score">
+            Ви набрали <strong th:text="${result.score}">2</strong> з
+            <strong th:text="${result.totalQuestions}">3</strong>
+        </p>
+        <p><strong>Макс. серія:</strong> <span th:text="${result.streak}">3</span> правильних підряд</p>
+        <p><strong>Час:</strong> <span th:text="${result.timeSpentSeconds}">20</span> сек</p>
+        <p><strong>Режим:</strong> <span th:text="${result.mode == 'exam' ? 'Екзамен' : 'Звичайний'}">Звичайний</span></p>
+    </div>
+    <a href="/student" class="button" style="margin-top:20px;">Повернутись до списку тестів</a>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>

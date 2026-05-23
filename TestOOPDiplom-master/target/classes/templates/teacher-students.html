@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Список студентів</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>👥 Список студентів</h1>
+        <a href="/teacher" class="button-secondary">Назад до панелі</a>
+    </div>
+    <div class="card">
+        <table>
+            <thead>
+            <tr>
+                <th>Логін студента</th>
+                <th>Роль у системі</th>
+                <th style="text-align: center;">Статистика</th>
+            </tr>
+            </thead>
+            <tbody style="text-align: center;">
+            <tr th:each="student : ${students}">
+                <td>
+                    <strong th:text="${student.username}"></strong>
+                </td>
+                <td>Студент</td>
+                <td style="text-align: center;">
+                    <a th:href="@{/teacher/user-stats/{username}(username=${student.username})}" class="button-secondary">
+                        📊 Результати
+                    </a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(students)}">
+                <td colspan="3" style="text-align: center; padding: 20px; color: #7f8c8d;">Студентів не знайдено</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div th:replace="~{fragments :: chat}"></div>
+</body>
+</html>
